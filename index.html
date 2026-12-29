@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>奇門星語｜國風水彩 2D 動態卡片 Demo</title>
+  <meta name="description" content="新中式國風水彩動畫風格的奇門遁甲 2D 動態角色卡片、AVG 對話解盤與覆盤旅程獨立測試 Demo。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.12/lunar.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <link rel="stylesheet" href="./css/styles.css?v=1.0.0" />
+</head>
+<body>
+  <!-- 國風水彩畫布粒子背景 -->
+  <canvas id="bg-particles" aria-hidden="true"></canvas>
+
+  <!-- Toast 通知 -->
+  <div id="toast-area" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-30 backdrop-blur-md bg-[#0e1921]/78 border-b border-amber-200/15">
+      <div class="max-w-6xl mx-auto px-3.5 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="cinnabar-seal w-9 h-9 rounded-xl text-sm shrink-0">星語</span>
+          <div class="min-w-0">
+            <h1 class="font-serif-tc text-sm sm:text-base font-bold text-amber-100 truncate">奇門星語・國風卡片 Demo</h1>
+            <p class="text-[10px] sm:text-[11px] text-emerald-200/75 truncate">獨立測試環境｜溫柔引導版</p>
+          </div>
+        </div>
+
+        <!-- 桌面分頁導覽 -->
+        <nav class="hidden lg:flex items-center gap-1.5 bg-black/25 p-1 rounded-full border border-amber-200/15 text-xs">
+          <button data-nav="cast" class="nav-pill active px-4 py-1.5 rounded-full">召喚起局</button>
+          <button data-nav="stage" class="nav-pill px-4 py-1.5 rounded-full">星語解盤</button>
+          <button data-nav="deck" class="nav-pill px-4 py-1.5 rounded-full">命運卡冊</button>
+          <button data-nav="mantras" class="nav-pill px-4 py-1.5 rounded-full">心法牌組</button>
+        </nav>
+
+        <!-- 右上工具按鈕 -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-tts-header" type="button" title="語音朗讀開關（預設靜音）" class="btn-ink text-[11px] px-2.5 py-1.5 rounded-full flex items-center gap-1">
+            <span id="tts-header-icon">🔇</span>
+            <span class="hidden sm:inline" id="tts-header-label">朗讀靜音</span>
+          </button>
+          <button id="btn-open-swap" type="button" class="btn-ink text-[11px] px-2.5 sm:px-3 py-1.5 rounded-full">
+            <span class="hidden sm:inline">🎭 角色換裝</span>
+            <span class="sm:hidden">🎭</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主舞台區域 -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-6 main-content-pad">
+
+      <!-- =================================================================
+           VIEW 1: 召喚起局（問事輸入 ＋ 3D 九宮翻牌儀式）
+           ================================================================= -->
+      <section id="view-cast" class="view-section fade-in-up space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start">
+          <!-- 左側：動態角色導師迎賓卡 -->
+          <div class="lg:col-span-5 flex flex-col items-center gap-3">
+            <div id="cast-mentor-slot" class="w-full flex justify-center"></div>
+            <div class="guofeng-panel rounded-2xl px-4 py-3 w-full max-w-[360px] text-center space-y-1">
+              <div class="flex items-center justify-center gap-2">
+                <span class="cinnabar-seal text-[10px] px-2 py-0.5 rounded-md js-char-seal">星語</span>
+                <span class="font-serif-tc text-sm font-bold text-amber-100 js-char-name">雲青</span>
+                <span class="text-[11px] text-emerald-200/75 js-char-title">奇門星語師</span>
+              </div>
+              <p class="font-serif-tc text-xs sm:text-[13px] leading-relaxed text-amber-50/90">
+                「深呼吸一下，把你此刻最掛心的事交給我。準備好了，就一起翻開九宮符卡吧。」
+              </p>
+            </div>
+          </div>
+
+          <!-- 右側：問事設定與九宮翻牌 -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="guofeng-panel rounded-2xl p-4 sm:p-5 space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-serif-tc text-base sm:text-lg font-bold text-amber-100">寫下你心中的一件事</h2>
+                  <p class="text-[11px] text-slate-300/75 mt-0.5">支援語音口述與手動調整起局時間，系統將以真實奇門盤面翻牌</p>
+                </div>
+                <span id="cast-due-chip" class="hidden text-[11px] px-2.5 py-1 rounded-full bg-rose-900/50 text-rose-200 border border-rose-300/35 cursor-pointer"></span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div class="sm:col-span-2 flex gap-1.5 items-center">
+                  <input id="input-q-title" type="text" placeholder="例：最近該不該換工作？或想好好談一件事" class="guofeng-input flex-1 min-w-0 px-3.5 py-2.5 text-sm" />
+                  <button type="button" data-voice-target="input-q-title" data-voice-rec-label="⏹" class="voice-btn btn-ink px-2.5 py-2.5 rounded-xl text-sm shrink-0" title="語音輸入標題">🎙</button>
+                </div>
+                <select id="input-q-cat" class="guofeng-input px-3 py-2.5 text-sm">
+                  <option>事業職場</option>
+                  <option>感情機緣</option>
+                  <option>創業開店</option>
+                  <option>求財投資</option>
+                  <option>人際合作</option>
+                  <option>生活方向</option>
+                </select>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-[11px] text-amber-100/75">
+                  <label for="input-q-detail">想多說一點背景嗎？（選填）</label>
+                  <button type="button" data-voice-target="input-q-detail" data-voice-rec-label="⏹ 停止" class="voice-btn btn-ink px-2 py-0.5 rounded-lg text-[10px]">🎙 語音口述</button>
+                </div>
+                <textarea id="input-q-detail" rows="2" placeholder="目前的顧慮、猶豫的選項或心情..." class="guofeng-input w-full p-3 text-sm"></textarea>
+              </div>
+
+              <div class="flex flex-wrap items-end gap-2">
+                <div class="flex-1 min-w-[200px]">
+                  <label for="input-cast-time" class="block text-[11px] text-amber-100/75 mb-1">起局時間（可手動調整）</label>
+                  <input id="input-cast-time" type="datetime-local" class="guofeng-input w-full px-3 py-2 text-xs sm:text-sm" />
+                </div>
+                <button id="btn-set-now" type="button" class="btn-ink px-3.5 py-2 rounded-xl text-xs">設為現在時間</button>
+                <button id="btn-cast-flip" type="button" class="btn-gold px-5 py-2.5 rounded-xl text-sm flex items-center gap-1.5">
+                  <span>✨ 起局翻牌</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 3×3 九宮符卡翻牌區 -->
+            <div class="guofeng-panel rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div id="cast-ganzhi-label" class="font-serif-tc text-xs sm:text-sm font-bold text-amber-200">九宮符卡尚未翻開・點擊「起局翻牌」開始</div>
+                  <div id="cast-zhifu-label" class="text-[11px] text-slate-300/75 mt-0.5">每張符卡翻開後，皆可點擊單張細看或微調</div>
+                </div>
+                <button id="btn-reflip-all" type="button" class="hidden btn-ink text-[11px] px-2.5 py-1 rounded-lg">重新翻牌動畫</button>
+              </div>
+
+              <div id="cast-palace-grid" class="palace-grid-3d"></div>
+
+              <div id="cast-cta-wrap" class="hidden pt-2 flex flex-wrap gap-2.5 items-center justify-between border-t border-amber-200/15">
+                <p id="cast-whisper-line" class="text-xs text-amber-100/85 font-serif-tc flex-1 min-w-[180px]">
+                  符陣已就位，準備好聽聽雲青怎麼說了嗎？
+                </p>
+                <button id="btn-enter-stage" type="button" class="btn-gold px-6 py-2.5 rounded-xl text-sm shrink-0">
+                  請雲青為我解盤 →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           VIEW 2: 星語解盤舞台（主秀：2.5D 動態角色 ＋ 宮位共振 ＋ 底部 AVG 對話框）
+           ================================================================= -->
+      <section id="view-stage" class="view-section hidden fade-in-up space-y-4">
+        <!-- 頂部小列：當前問事 ＋ 一鍵展開完整報告 -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="stage-cat-pill" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-200/15 text-amber-200 border border-amber-200/30">事業職場</span>
+              <span id="stage-scene-label" class="text-[11px] text-emerald-200/80">第一幕・靜心定盤</span>
+            </div>
+            <h2 id="stage-q-title" class="font-serif-tc text-base sm:text-xl font-bold text-amber-50 mt-0.5 truncate">尚未選擇卦局</h2>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-open-full-report" type="button" class="btn-ink text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 border-amber-300/45 text-amber-100">
+              <span>📜 一鍵展開完整報告</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 主視覺區：左 2.5D 動態角色卡 / 右 呼應宮位符陣＋情緒彈卡 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div class="lg:col-span-5 flex flex-col items-center">
+            <div id="stage-mentor-slot" class="w-full flex justify-center"></div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-3.5">
+            <!-- 劇中動態彈出卡區（吉凶印章 / 時間預言書籤 / 三張錦囊卡） -->
+            <div id="stage-popup-slot" class="min-h-[16px]"></div>
+
+            <!-- 連動高亮的九宮共振小陣 -->
+            <div class="guofeng-panel rounded-2xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between text-[11px] text-amber-100/80">
+                <span class="font-serif-tc font-bold">✦ 九宮共振符陣（亮燈處為導師正講解的宮位，點擊可細問）</span>
+                <span id="stage-ganzhi-mini" class="hidden sm:inline text-slate-300/75"></span>
+              </div>
+              <div id="stage-palace-grid" class="palace-grid-3d compact"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部 AVG 溫柔引導對話框 -->
+        <div id="avg-dialogue-box" class="avg-dialogue-box p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="cinnabar-seal text-[10px] px-2 py-0.5 rounded-md js-char-seal">星語</span>
+              <span class="font-serif-tc text-sm sm:text-base font-bold text-amber-200 js-char-name">雲青</span>
+              <span id="stage-mood-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-200/12 text-emerald-200 border border-emerald-200/25">澄靜傾聽</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px]" id="dialogue-controls-stop">
+              <button id="btn-tts-dialogue" type="button" class="btn-ink px-2.5 py-1 rounded-full flex items-center gap-1">
+                <span id="tts-dlg-icon">🔇</span><span id="tts-dlg-label">靜音中</span>
+              </button>
+              <button id="btn-autoplay-dialogue" type="button" class="btn-ink px-2.5 py-1 rounded-full">▶ 自動播放</button>
+            </div>
+          </div>
+
+          <p id="avg-speaker-text" class="avg-dialogue-text text-sm sm:text-[17px] min-h-[68px] sm:min-h-[82px]">
+            請先在「召喚起局」翻開九宮符卡，雲青會在這裡一步步陪你讀懂它。
+          </p>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-200/15" id="dialogue-nav-stop">
+            <div class="flex items-center gap-2 min-w-0">
+              <div id="stage-progress-dots" class="flex items-center gap-1.5"></div>
+              <span id="avg-sub-hint" class="hidden sm:inline text-[11px] text-amber-100/65 truncate"></span>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="btn-scene-prev" type="button" class="btn-ink text-xs px-3 py-1.5 rounded-full">← 上一幕</button>
+              <button id="btn-scene-next" type="button" class="btn-gold text-xs px-4 py-1.5 rounded-full flex items-center gap-1.5">
+                <span id="btn-scene-next-label">下一幕</span>
+                <span class="continue-ink-dot"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 最終幕行動按鈕 -->
+          <div id="stage-final-actions" class="hidden pt-2 border-t border-amber-200/20 flex flex-wrap gap-2 justify-end">
+            <button id="btn-save-to-deck" type="button" class="btn-gold text-xs sm:text-sm px-4 py-2 rounded-xl">💾 收錄至命運卡冊</button>
+            <button id="btn-go-review-now" type="button" class="btn-ink text-xs sm:text-sm px-4 py-2 rounded-xl border-emerald-300/45 text-emerald-100">📖 進入追蹤覆盤</button>
+            <button id="btn-final-full-report" type="button" class="btn-ink text-xs sm:text-sm px-4 py-2 rounded-xl">📜 展開完整報告</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           VIEW 3: 命運卡冊 & 覆盤旅程（卡片牆 ＋ 覆盤導師對話）
+           ================================================================= -->
+      <section id="view-deck" class="view-section hidden fade-in-up space-y-4">
+        <!-- 卡片牆 -->
+        <div id="deck-list-pane" class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-serif-tc text-lg sm:text-xl font-bold text-amber-100">命運卡冊・過往卦象典藏</h2>
+              <p class="text-xs text-slate-300/75 mt-0.5">點擊任一張卡片，就能讓雲青陪你回顧過程、記錄轉折並鑄造金色心法卡</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-xs" id="deck-filter-bar">
+              <button data-deck-filter="ALL" class="nav-pill active px-3.5 py-1.5 rounded-full">全部</button>
+              <button data-deck-filter="進行中" class="nav-pill px-3.5 py-1.5 rounded-full btn-ink">進行中</button>
+              <button data-deck-filter="PIVOT" class="nav-pill px-3.5 py-1.5 rounded-full btn-ink">轉折鋪墊</button>
+              <button data-deck-filter="已結案" class="nav-pill px-3.5 py-1.5 rounded-full btn-ink">已結案</button>
+            </div>
+          </div>
+          <div id="deck-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- 覆盤旅程子畫面 -->
+        <div id="deck-review-pane" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button id="btn-back-deck" type="button" class="btn-ink text-xs px-3.5 py-1.5 rounded-full">← 返回命運卡冊</button>
+            <div class="flex items-center gap-2">
+              <button id="btn-review-open-report" type="button" class="btn-ink text-xs px-3 py-1.5 rounded-full">📜 原始解盤報告</button>
+              <button id="btn-review-ics" type="button" class="btn-ink text-xs px-3 py-1.5 rounded-full">📅 加入行事曆</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- 左：覆盤導師小舞台＋對話框＋反推結果 -->
+            <div class="lg:col-span-5 space-y-3">
+              <div id="review-mentor-slot" class="w-full flex justify-center"></div>
+              <div class="avg-dialogue-box p-4 space-y-2.5 cursor-default">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="cinnabar-seal text-[10px] px-2 py-0.5 rounded-md js-char-seal">星語</span>
+                    <span class="font-serif-tc text-sm font-bold text-amber-200 js-char-name">雲青</span>
+                  </div>
+                  <span id="rev-step-badge" class="text-[10px] text-emerald-200/80">覆盤陪伴中</span>
+                </div>
+                <p id="rev-mentor-text" class="avg-dialogue-text text-xs sm:text-sm min-h-[60px]"></p>
+                <div id="rev-dialogue-nav" class="hidden flex items-center justify-between pt-2 border-t border-amber-200/15">
+                  <span class="text-[10px] text-amber-100/70" id="rev-dialogue-progress"></span>
+                  <button id="btn-rev-next-line" type="button" class="btn-gold text-xs px-3.5 py-1 rounded-full">繼續聆聽 →</button>
+                </div>
+                <div id="rev-mint-box" class="hidden pt-2 border-t border-amber-200/20 space-y-2">
+                  <div class="text-[11px] text-amber-200 font-serif-tc">✨ 凝鍊出的專屬金色心法：</div>
+                  <p id="rev-mint-text" class="text-xs text-amber-50 leading-relaxed bg-amber-300/10 border border-amber-300/30 rounded-xl p-2.5"></p>
+                  <button id="btn-mint-mantra" type="button" class="btn-gold w-full py-2 rounded-xl text-xs">收進金色心法牌組</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右：原盤回顧＋過程節點卡時間軸＋結案覆盤 -->
+            <div class="lg:col-span-7 space-y-4">
+              <div class="guofeng-panel rounded-2xl p-4 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span id="rev-cat-tag" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-200/15 text-amber-200 border border-amber-200/30"></span>
+                    <span id="rev-verdict-seal" class="cinnabar-seal text-[10px] px-2 py-0.5 rounded-md"></span>
+                  </div>
+                  <span id="rev-date-label" class="text-[11px] text-slate-300/75"></span>
+                </div>
+                <h3 id="rev-title" class="font-serif-tc text-lg font-bold text-amber-50"></h3>
+                <p id="rev-summary" class="text-xs sm:text-sm text-amber-50/85 leading-relaxed"></p>
+                <details class="pt-1">
+                  <summary class="text-xs text-amber-200/90 cursor-pointer">展開原始九宮符陣回顧</summary>
+                  <div id="rev-palace-grid" class="palace-grid-3d compact mt-2.5"></div>
+                </details>
+              </div>
+
+              <!-- 過程節點卡時間軸 -->
+              <div class="guofeng-panel rounded-2xl p-4 space-y-3">
+                <h4 class="font-serif-tc text-sm font-bold text-amber-100">✦ 過程旅程・事件節點卡</h4>
+                <div id="rev-timeline-list" class="space-y-2"></div>
+                <div class="pt-2 border-t border-amber-200/15 space-y-2">
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <select id="rev-log-type" class="guofeng-input px-2.5 py-2 text-xs">
+                      <option>進度推進</option>
+                      <option>遇到關卡</option>
+                      <option>找到解法</option>
+                      <option>做法轉向</option>
+                      <option>命運轉折點</option>
+                    </select>
+                    <input id="rev-log-symbols" type="text" placeholder="對應符號（選填）" class="guofeng-input px-2.5 py-2 text-xs sm:col-span-2" />
+                  </div>
+                  <div class="flex gap-2">
+                    <input id="rev-log-content" type="text" placeholder="記下當時遇過的關卡、轉念或新發現..." class="guofeng-input flex-1 min-w-0 px-3 py-2 text-xs" />
+                    <button type="button" data-voice-target="rev-log-content" data-voice-rec-label="⏹" class="voice-btn btn-ink px-2.5 py-2 rounded-xl text-xs shrink-0">🎙</button>
+                    <button id="btn-add-rev-log" type="button" class="btn-gold px-3.5 py-2 rounded-xl text-xs shrink-0">貼上節點卡</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 最終結果與觸發真相揭曉 -->
+              <div class="guofeng-panel rounded-2xl p-4 space-y-3">
+                <h4 class="font-serif-tc text-sm font-bold text-emerald-200">✦ 結案覆盤・真相揭曉</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                  <select id="rev-status" class="guofeng-input px-2.5 py-2">
+                    <option>進行中</option>
+                    <option>已結案</option>
+                  </select>
+                  <select id="rev-role" class="guofeng-input px-2.5 py-2">
+                    <option>尚未定論</option>
+                    <option>單純結局</option>
+                    <option>階段過程與轉折鋪墊</option>
+                  </select>
+                  <select id="rev-accuracy" class="guofeng-input px-2.5 py-2">
+                    <option>未填寫</option>
+                    <option>完全應驗</option>
+                    <option>部分應驗</option>
+                    <option>結果反轉</option>
+                    <option>尚未顯現</option>
+                  </select>
+                </div>
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[11px] text-amber-100/75">
+                    <label for="rev-outcome">後來實際發生了什麼？</label>
+                    <button type="button" data-voice-target="rev-outcome" data-voice-rec-label="⏹ 停止" class="voice-btn btn-ink px-2 py-0.5 rounded-md text-[10px]">🎙 語音輸入</button>
+                  </div>
+                  <textarea id="rev-outcome" rows="2" placeholder="寫下真實的發展與結果，雲青會幫你對照當初的宮位伏筆..." class="guofeng-input w-full p-2.5 text-xs"></textarea>
+                </div>
+                <div class="flex flex-wrap gap-2 justify-between items-center pt-1">
+                  <div class="flex flex-wrap gap-2">
+                    <button id="btn-save-rev-outcome" type="button" class="btn-ink text-xs px-4 py-2 rounded-xl">儲存覆盤內容</button>
+                    <button id="btn-trigger-reverse" type="button" class="btn-gold text-xs px-4 py-2 rounded-xl">✨ 觸發真相揭曉・導師反推</button>
+                  </div>
+                  <button id="btn-delete-deck-card" type="button" class="text-[11px] text-rose-300/80 hover:text-rose-200 px-2 py-1">刪除卡片</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           VIEW 4: 心法牌組（金色斷卦心法卡）
+           ================================================================= -->
+      <section id="view-mantras" class="view-section hidden fade-in-up space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-serif-tc text-lg sm:text-xl font-bold text-amber-100">金色心法牌組</h2>
+            <p class="text-xs text-slate-300/75 mt-0.5">每一次溫柔覆盤提煉出的實戰體悟，都會鑄造成閃爍金光的專屬心法卡</p>
+          </div>
+          <button id="btn-reset-demo-data" type="button" class="btn-ink text-xs px-3 py-1.5 rounded-full">還原示範卡冊</button>
+        </div>
+
+        <div class="guofeng-panel rounded-2xl p-4 flex flex-wrap gap-2 items-center">
+          <input id="new-mantra-tag" type="text" placeholder="標籤（如：心態）" class="guofeng-input px-3 py-2 text-xs w-28" />
+          <input id="new-mantra-text" type="text" placeholder="寫下你想收藏的一句斷卦心得或人生提醒..." class="guofeng-input flex-1 min-w-[200px] px-3 py-2 text-xs" />
+          <button id="btn-add-mantra" type="button" class="btn-gold px-4 py-2 rounded-xl text-xs">鑄造心法卡</button>
+        </div>
+
+        <div id="mantras-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+    </main>
+
+    <!-- 手機底部懸浮導覽列 -->
+    <nav class="lg:hidden mobile-tab-bar fixed bottom-0 inset-x-0 z-30 bg-[#0c171e] border-t border-amber-200/25 grid grid-cols-4 pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.45)]">
+      <button data-nav="cast" class="mobile-nav-btn active flex flex-col items-center gap-0.5 text-[10px] text-slate-300/80">
+        <span class="text-lg leading-none">☯</span><span>起局</span>
+      </button>
+      <button data-nav="stage" class="mobile-nav-btn flex flex-col items-center gap-0.5 text-[10px] text-slate-300/80">
+        <span class="text-lg leading-none">🎴</span><span>解盤</span>
+      </button>
+      <button data-nav="deck" class="mobile-nav-btn flex flex-col items-center gap-0.5 text-[10px] text-slate-300/80">
+        <span class="text-lg leading-none">📚</span><span>卡冊</span>
+      </button>
+      <button data-nav="mantras" class="mobile-nav-btn flex flex-col items-center gap-0.5 text-[10px] text-slate-300/80">
+        <span class="text-lg leading-none">✨</span><span>心法</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: 一鍵展開完整報告（宣紙書卷版） -->
+  <div id="modal-report" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="xuan-card w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 sm:p-7 space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-amber-700/25 pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="rep-verdict-seal" class="cinnabar-seal text-[10px] px-2 py-0.5 rounded-md">順勢</span>
+            <span id="rep-cat" class="text-xs text-amber-900/75 font-medium"></span>
+          </div>
+          <h3 id="rep-title" class="font-serif-tc text-lg sm:text-xl font-bold text-[#1f2e36] mt-1"></h3>
+          <p id="rep-meta" class="text-[11px] text-[#55666e] mt-0.5"></p>
+        </div>
+        <button data-close="modal-report" class="text-2xl text-[#4a5c66] hover:text-[#182329] px-1 leading-none">&times;</button>
+      </div>
+      <div id="rep-body" class="prose-guofeng"></div>
+      <div class="flex flex-wrap gap-2 justify-end pt-3 border-t border-amber-700/20">
+        <button id="btn-rep-ics" type="button" class="px-4 py-2 rounded-xl bg-[#223640] text-amber-100 text-xs font-medium">📅 下載行事曆書籤 (.ics)</button>
+        <button data-close="modal-report" type="button" class="btn-gold px-5 py-2 rounded-xl text-xs">收起書卷</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: 角色換裝 ／ Google Flow 動畫即時預覽抽屜 -->
+  <div id="modal-swap" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="guofeng-panel w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-2 border-b border-amber-200/20 pb-3">
+        <div>
+          <h3 class="font-serif-tc text-base sm:text-lg font-bold text-amber-100">🎭 角色換裝・Google Flow 動畫即時預覽</h3>
+          <p class="text-[11px] text-slate-300/80 mt-0.5">可直接選擇您做好的圖片（.png/.jpg/.webp）或影片（.mp4/.webm），立刻套進 2.5D 卡片測試效果！</p>
+        </div>
+        <button data-close="modal-swap" class="text-2xl text-slate-300 hover:text-white px-1 leading-none">&times;</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-xs">
+        <div>
+          <label class="block text-amber-100/75 mb-1 text-[11px]">角色名稱</label>
+          <input id="swap-char-name" type="text" value="雲青" class="guofeng-input w-full px-2.5 py-1.5" />
+        </div>
+        <div>
+          <label class="block text-amber-100/75 mb-1 text-[11px]">角色頭銜</label>
+          <input id="swap-char-title" type="text" value="奇門星語師" class="guofeng-input w-full px-2.5 py-1.5" />
+        </div>
+        <div>
+          <label class="block text-amber-100/75 mb-1 text-[11px]">印章字（2字）</label>
+          <input id="swap-char-seal" type="text" value="星語" maxlength="2" class="guofeng-input w-full px-2.5 py-1.5" />
+        </div>
+      </div>
+
+      <div class="space-y-2.5 text-xs">
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-black/25 border border-amber-200/15">
+          <div>
+            <div class="font-bold text-amber-100">澄靜傾聽（calm）</div>
+            <div id="swap-status-calm" class="text-[11px] text-slate-300/75">目前：預設國風水彩圖</div>
+          </div>
+          <label class="btn-ink px-3 py-1.5 rounded-lg cursor-pointer shrink-0">
+            選擇圖／影片
+            <input data-swap-mood="calm" type="file" accept="image/*,video/mp4,video/webm" class="hidden" />
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-black/25 border border-amber-200/15">
+          <div>
+            <div class="font-bold text-emerald-200">溫煦吉兆（joy）</div>
+            <div id="swap-status-joy" class="text-[11px] text-slate-300/75">目前：預設國風水彩圖</div>
+          </div>
+          <label class="btn-ink px-3 py-1.5 rounded-lg cursor-pointer shrink-0">
+            選擇圖／影片
+            <input data-swap-mood="joy" type="file" accept="image/*,video/mp4,video/webm" class="hidden" />
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-black/25 border border-amber-200/15">
+          <div>
+            <div class="font-bold text-sky-200">柔聲叮嚀（thoughtful）</div>
+            <div id="swap-status-thoughtful" class="text-[11px] text-slate-300/75">目前：預設國風水彩圖</div>
+          </div>
+          <label class="btn-ink px-3 py-1.5 rounded-lg cursor-pointer shrink-0">
+            選擇圖／影片
+            <input data-swap-mood="thoughtful" type="file" accept="image/*,video/mp4,video/webm" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-amber-200/75 leading-relaxed bg-amber-300/10 border border-amber-300/25 rounded-xl p-3">
+        小提醒：這裡上傳的預覽僅保留在瀏覽器記憶體中（不會上傳到網路）。等您在 Google Flow 定案後，把檔案交給我就能永久替換進專案裡！
+      </p>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button id="btn-reset-swap" type="button" class="btn-ink px-3.5 py-2 rounded-xl text-xs">還原預設角色雲青</button>
+        <button id="btn-apply-swap-meta" type="button" class="btn-gold px-5 py-2 rounded-xl text-xs">套用並關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: 單張宮位人工微調 -->
+  <div id="modal-palace" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="guofeng-panel w-full max-w-md rounded-2xl p-5 space-y-3.5 text-xs">
+      <div class="flex items-center justify-between border-b border-amber-200/20 pb-2">
+        <h3 id="mp-title" class="font-serif-tc text-base font-bold text-amber-100">宮位微調</h3>
+        <button data-close="modal-palace" class="text-xl text-slate-300 hover:text-white">&times;</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-amber-100/75 mb-1">天盤干</label>
+          <input id="mp-tian" type="text" class="guofeng-input w-full px-2.5 py-2" />
+        </div>
+        <div>
+          <label class="block text-amber-100/75 mb-1">地盤干</label>
+          <input id="mp-di" type="text" class="guofeng-input w-full px-2.5 py-2" />
+        </div>
+        <div>
+          <label class="block text-amber-100/75 mb-1">九星</label>
+          <select id="mp-star" class="guofeng-input w-full px-2.5 py-2">
+            <option value="">（無）</option>
+            <option>天蓬</option><option>天芮</option><option>天芮(禽)</option><option>天沖</option>
+            <option>天輔</option><option>天禽(寄坤)</option><option>天心</option><option>天柱</option>
+            <option>天任</option><option>天英</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-amber-100/75 mb-1">八門</label>
+          <select id="mp-door" class="guofeng-input w-full px-2.5 py-2">
+            <option value="">（中宮）</option>
+            <option>開門</option><option>休門</option><option>生門</option><option>傷門</option>
+            <option>杜門</option><option>景門</option><option>死門</option><option>驚門</option>
+          </select>
+        </div>
+        <div class="col-span-2">
+          <label class="block text-amber-100/75 mb-1">八神</label>
+          <select id="mp-god" class="guofeng-input w-full px-2.5 py-2">
+            <option value="">（無）</option>
+            <option>值符</option><option>騰蛇</option><option>太陰</option><option>六合</option>
+            <option>白虎</option><option>玄武</option><option>九地</option><option>九天</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button data-close="modal-palace" class="btn-ink px-4 py-2 rounded-xl">取消</button>
+        <button id="btn-save-palace" class="btn-gold px-5 py-2 rounded-xl">更新此宮位</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js?v=1.0.0"></script>
+</body>
+</html>
