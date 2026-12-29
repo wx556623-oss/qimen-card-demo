@@ -111,33 +111,35 @@ function deformNode(u, v, t, gazeX, gazeY, speakWeight) {
   x += (u - 0.5) * breath * 0.016 * chestRadial;
   y -= breath * 0.009 * (chestRadial * 0.9 + shoulderLift * 0.55);
 
-  // 3) 頸部／頭部關節（獨立輕微歪頭＋說話點頭韻律）
-  const headWeight = smoothstep(0.46, 0.24, v) * (1 - smoothstep(0.18, 0.42, Math.abs(u - 0.5)));
+  // 3) 頸部／頭部關節（對齊角色臉部與頸部樞軸 0.50, 0.34）
+  const headWeight = smoothstep(0.42, 0.22, v) * (1 - smoothstep(0.18, 0.42, Math.abs(u - 0.52)));
   const headTilt = Math.sin(t * 1.38 + 0.5) * 0.036 + gazeX * 0.032;
   const headNod = Math.sin(t * 2.25) * 0.004 + speakWeight * Math.sin(t * 5.8) * 0.009;
-  [x, y] = rotatePoint(x, y, 0.5, 0.38, headTilt * headWeight);
+  [x, y] = rotatePoint(x, y, 0.5, 0.34, headTilt * headWeight);
   x += gazeX * 0.014 * headWeight;
   y += (gazeY * 0.009 + headNod) * headWeight;
 
-  // 4) 左／右側髮絲與飄帶獨立微風行波
-  const leftHairZone = smoothstep(0.44, 0.12, u) * smoothstep(0.08, 0.22, v) * smoothstep(0.82, 0.42, v);
-  const rightHairZone = smoothstep(0.56, 0.88, u) * smoothstep(0.1, 0.24, v) * smoothstep(0.76, 0.38, v);
-  const hairWaveL = Math.sin(t * 2.45 - v * 6.5) * 0.015 + Math.sin(t * 3.85 - v * 9.0 + u * 5.0) * 0.006;
-  const hairWaveR = Math.sin(t * 2.25 - v * 6.0 + 1.1) * 0.014 + Math.sin(t * 3.6 - v * 8.5 - u * 4.0) * 0.005;
+  // 4) 左側飄逸長髮與右側碎髮獨立微風行波
+  const leftHairZone = smoothstep(0.46, 0.06, u) * smoothstep(0.1, 0.24, v) * smoothstep(0.76, 0.44, v);
+  const rightHairZone = smoothstep(0.56, 0.88, u) * smoothstep(0.1, 0.24, v) * smoothstep(0.68, 0.38, v);
+  const hairWaveL = Math.sin(t * 2.45 - v * 6.5) * 0.018 + Math.sin(t * 3.85 - v * 9.0 + u * 5.0) * 0.007;
+  const hairWaveR = Math.sin(t * 2.25 - v * 6.0 + 1.1) * 0.013 + Math.sin(t * 3.6 - v * 8.5 - u * 4.0) * 0.005;
   x += hairWaveL * leftHairZone + hairWaveR * rightHairZone;
-  y += Math.abs(hairWaveL) * 0.18 * leftHairZone + Math.abs(hairWaveR) * 0.18 * rightHairZone;
+  y += Math.abs(hairWaveL) * 0.16 * leftHairZone + Math.abs(hairWaveR) * 0.16 * rightHairZone;
 
-  // 5) 頭頂髮帶尾端微飄
-  const ribbonTip = smoothstep(0.32, 0.08, v) * smoothstep(0.28, 0.46, Math.abs(u - 0.5));
-  x += Math.sin(t * 2.9 + u * 8.0) * 0.012 * ribbonTip;
-  y += Math.cos(t * 2.3 + u * 6.0) * 0.006 * ribbonTip;
+  // 5) 頭頂白色髮帶飄尾獨立輕揚
+  const ribbonTip = smoothstep(0.4, 0.14, v) * smoothstep(0.14, 0.42, 0.5 - u);
+  x += Math.sin(t * 2.85 + u * 7.5) * 0.015 * ribbonTip;
+  y += Math.cos(t * 2.2 + u * 5.5) * 0.008 * ribbonTip;
 
-  // 6) 手臂／卷軸／廣袖獨立浮動（與胸腔呼吸錯相）
+  // 6) 手臂／展開卷軸／廣袖獨立浮動（與胸腔呼吸錯相）
   const armsPhase = Math.sin(t * 1.48 - 1.1);
-  const armsZone = smoothstep(0.44, 0.62, v) * smoothstep(0.96, 0.72, v);
-  const sleeveOuter = smoothstep(0.22, 0.46, Math.abs(u - 0.5)) * smoothstep(0.42, 0.66, v);
-  y -= armsPhase * 0.008 * armsZone;
-  x += Math.sin(t * 1.95 - v * 4.5 + (u < 0.5 ? 0 : 1.2)) * 0.013 * sleeveOuter;
+  const scrollHandsZone = smoothstep(0.38, 0.56, v) * smoothstep(0.86, 0.68, v) * smoothstep(0.36, 0.52, u);
+  const wideSleeveLeft = smoothstep(0.46, 0.05, u) * smoothstep(0.46, 0.66, v);
+  const sleeveRight = smoothstep(0.58, 0.88, u) * smoothstep(0.46, 0.68, v);
+  y -= armsPhase * 0.009 * scrollHandsZone;
+  x += Math.sin(t * 1.9 - v * 4.5) * 0.017 * wideSleeveLeft;
+  x += Math.sin(t * 1.85 - v * 4.2 + 1.3) * 0.012 * sleeveRight;
 
   // 7) 視線微幅整體視差
   x += gazeX * 0.006 * waistInfluence;
