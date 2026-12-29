@@ -61,20 +61,25 @@ function todayLocalIsoMinute() {
 function baguaRingSvg() {
   return `
     <svg class="bagua-halo-ring" viewBox="0 0 360 360" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <circle cx="180" cy="180" r="168" stroke="#f2cf84" stroke-width="1" stroke-dasharray="6 8" opacity="0.65"/>
-      <circle cx="180" cy="180" r="154" stroke="#d9ad5b" stroke-width="1.4" opacity="0.78"/>
-      <circle cx="180" cy="180" r="126" stroke="#7eb5a6" stroke-width="0.9" stroke-dasharray="3 6" opacity="0.65"/>
-      <g stroke="#f2cf84" stroke-width="1.2" opacity="0.75">
-        <line x1="180" y1="12" x2="180" y2="40"/>
-        <line x1="180" y1="320" x2="180" y2="348"/>
-        <line x1="12" y1="180" x2="40" y2="180"/>
-        <line x1="320" y1="180" x2="348" y2="180"/>
-        <line x1="61" y1="61" x2="81" y2="81"/>
-        <line x1="279" y1="279" x2="299" y2="299"/>
-        <line x1="299" y1="61" x2="279" y2="81"/>
-        <line x1="81" y1="279" x2="61" y2="299"/>
+      <circle cx="180" cy="180" r="168" stroke="#f2cf84" stroke-width="1.1" stroke-dasharray="6 8" opacity="0.72"/>
+      <circle cx="180" cy="180" r="154" stroke="#d9ad5b" stroke-width="1.5" opacity="0.82"/>
+      <g stroke="#f2cf84" stroke-width="1.2" opacity="0.78">
+        <line x1="180" y1="12" x2="180" y2="42"/>
+        <line x1="180" y1="318" x2="180" y2="348"/>
+        <line x1="12" y1="180" x2="42" y2="180"/>
+        <line x1="318" y1="180" x2="348" y2="180"/>
+        <line x1="61" y1="61" x2="82" y2="82"/>
+        <line x1="278" y1="278" x2="299" y2="299"/>
+        <line x1="299" y1="61" x2="278" y2="82"/>
+        <line x1="82" y1="278" x2="61" y2="299"/>
       </g>
-      <polygon points="180,26 289,71 334,180 289,289 180,334 71,289 26,180 71,71" stroke="#f2cf84" stroke-width="0.9" opacity="0.48"/>
+      <polygon points="180,26 289,71 334,180 289,289 180,334 71,289 26,180 71,71" stroke="#f2cf84" stroke-width="1" opacity="0.54"/>
+    </svg>
+    <svg class="bagua-halo-ring-inner" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="160" cy="160" r="146" stroke="#7eb5a6" stroke-width="1" stroke-dasharray="4 7" opacity="0.72"/>
+      <circle cx="160" cy="160" r="126" stroke="#f2cf84" stroke-width="0.9" stroke-dasharray="2 10" opacity="0.58"/>
+      <polygon points="160,22 258,258 62,258" stroke="#f2cf84" stroke-width="0.7" opacity="0.32"/>
+      <polygon points="160,298 62,62 258,62" stroke="#7eb5a6" stroke-width="0.7" opacity="0.32"/>
     </svg>
   `;
 }
@@ -98,7 +103,8 @@ const state = {
   revScript: null,
   revSceneIdx: 0,
   editingPalaceNum: null,
-  reportTarget: null
+  reportTarget: null,
+  tipsExpanded: false
 };
 
 let particleSystem = null;
@@ -144,24 +150,30 @@ function attachTiltPhysics(containerEl) {
   if (!card) return;
 
   const setTilt = (clientX, clientY) => {
+    card.classList.add('is-pointer-active');
     const rect = card.getBoundingClientRect();
     const nx = Math.max(-1, Math.min(1, ((clientX - rect.left) / rect.width) * 2 - 1));
     const ny = Math.max(-1, Math.min(1, ((clientY - rect.top) / rect.height) * 2 - 1));
-    card.style.setProperty('--ry', `${(nx * 9).toFixed(2)}deg`);
-    card.style.setProperty('--rx', `${(-ny * 8).toFixed(2)}deg`);
+    card.style.setProperty('--ry', `${(nx * 10).toFixed(2)}deg`);
+    card.style.setProperty('--rx', `${(-ny * 9).toFixed(2)}deg`);
     card.style.setProperty('--gx', `${(50 + nx * 38).toFixed(1)}%`);
     card.style.setProperty('--gy', `${(40 + ny * 34).toFixed(1)}%`);
   };
 
   const resetTilt = () => {
+    card.classList.remove('is-pointer-active');
     card.style.setProperty('--rx', '0deg');
     card.style.setProperty('--ry', '0deg');
     card.style.setProperty('--gx', '50%');
     card.style.setProperty('--gy', '35%');
   };
 
+  card.addEventListener('pointerenter', (e) => setTilt(e.clientX, e.clientY));
   card.addEventListener('pointermove', (e) => setTilt(e.clientX, e.clientY));
   card.addEventListener('pointerleave', resetTilt);
+  card.addEventListener('touchstart', (e) => {
+    if (e.touches?.[0]) setTilt(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
   card.addEventListener('touchmove', (e) => {
     if (e.touches?.[0]) setTilt(e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: true });
@@ -410,6 +422,7 @@ function enterReadingStage() {
   state.currentReading = buildGentleReadingScript(state.currentChart, meta);
   state.sceneIndex = 0;
   state.savedRecordId = null;
+  state.tipsExpanded = false;
 
   $('#stage-q-title').textContent = meta.title;
   $('#stage-cat-pill').textContent = meta.category;
@@ -434,11 +447,17 @@ function loadRecordIntoStage(rec) {
   state.savedRecordId = rec.record_id;
   state.currentReading = buildGentleReadingScript(state.currentChart, state.currentDraftMeta);
   state.sceneIndex = 0;
+  state.tipsExpanded = false;
 
   $('#stage-q-title').textContent = rec.question_title;
   $('#stage-cat-pill').textContent = rec.category;
   $('#stage-ganzhi-mini').textContent = rec.ganzhi_info;
   renderStageScene(0);
+}
+
+function setMentorSpeaking(slotSelector, speaking) {
+  const wrap = $(`${slotSelector} .mentor-stage-wrap`);
+  if (wrap) wrap.classList.toggle('is-speaking', Boolean(speaking));
 }
 
 function stopTyping() {
@@ -447,6 +466,8 @@ function stopTyping() {
     state.typeTimer = null;
   }
   state.isTyping = false;
+  setMentorSpeaking('#stage-mentor-slot', false);
+  setMentorSpeaking('#review-mentor-slot', false);
 }
 
 function typeDialogueText(el, fullText, onComplete) {
@@ -455,6 +476,8 @@ function typeDialogueText(el, fullText, onComplete) {
   const chars = Array.from(String(fullText || ''));
   let i = 0;
   state.isTyping = true;
+  if (el.id === 'avg-speaker-text') setMentorSpeaking('#stage-mentor-slot', true);
+  if (el.id === 'rev-mentor-text') setMentorSpeaking('#review-mentor-slot', true);
   state.typeTimer = setInterval(() => {
     i += 1;
     el.textContent = chars.slice(0, i).join('');
@@ -475,70 +498,47 @@ function stopAutoPlay() {
   if (btn) btn.textContent = '▶ 自動播放';
 }
 
-function renderPopupCard(scene) {
-  const slot = $('#stage-popup-slot');
-  if (!slot) return;
+function renderVerdictCard(reading, scene) {
+  const slot = $('#stage-verdict-box');
+  if (!slot || !reading) return;
+  const theme = getThemeForVerdict(reading.verdict_level);
+  const symbols = String(reading.key_symbols || '').split(',').filter(Boolean);
+  const tipsScene = reading.scenes.find((s) => s.popupType === 'tips');
+  const tips = tipsScene?.popupData?.tips || [];
+  const showTipsOpen = scene.popupType === 'tips' || state.tipsExpanded;
 
-  if (!scene.popupType) {
-    slot.innerHTML = '';
-    return;
-  }
-
-  if (scene.popupType === 'verdict') {
-    const theme = getThemeForVerdict(scene.popupData.verdict);
-    const symbols = String(scene.popupData.keySymbols || '').split(',').filter(Boolean);
-    slot.innerHTML = `
-      <div class="guofeng-panel rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 fade-in-up" style="border-color:${theme.border};">
-        <div class="flex items-center gap-3">
+  slot.innerHTML = `
+    <div class="guofeng-panel rounded-2xl p-4 sm:p-5 space-y-3.5 fade-in-up" style="border-color:${theme.border};">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
           <div class="cinnabar-seal w-12 h-12 rounded-2xl text-base shrink-0">${esc(theme.seal)}</div>
-          <div>
-            <div class="text-[11px] text-amber-100/75">本局氣象</div>
-            <div class="font-serif-tc text-lg font-bold text-amber-100">${esc(scene.popupData.verdict)}</div>
+          <div class="min-w-0">
+            <div class="text-[11px] text-amber-100/75">本卦的評價</div>
+            <div class="font-serif-tc text-lg sm:text-xl font-bold text-amber-100">${esc(reading.verdict_level)}</div>
           </div>
         </div>
         <div class="flex flex-wrap gap-1.5">
           ${symbols.map((s) => `<span class="text-[11px] px-2.5 py-1 rounded-full bg-amber-200/12 text-amber-100 border border-amber-200/28">${esc(s)}</span>`).join('')}
         </div>
       </div>
-    `;
-    return;
-  }
 
-  if (scene.popupType === 'timing') {
-    slot.innerHTML = `
-      <div class="xuan-card rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 fade-in-up">
-        <div>
-          <div class="text-[11px] text-amber-900/70 font-semibold">✦ 時間預言書籤</div>
-          <div class="font-serif-tc text-base font-bold text-[#1e2d36] mt-0.5">${esc(scene.popupData.timingText)}</div>
-          <div class="text-[11px] text-[#556770] mt-0.5">檢核日期：${esc(scene.popupData.timingDate)}</div>
+      <p class="text-xs sm:text-sm text-amber-50/88 leading-relaxed border-t border-amber-200/15 pt-3">
+        ${esc(reading.summary || '')}
+      </p>
+
+      <div class="xuan-card rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="min-w-0">
+          <div class="text-[10px] text-amber-900/75 font-semibold">✦ 推估應期與檢核書籤</div>
+          <div class="font-serif-tc text-xs sm:text-sm font-bold text-[#1e2d36]">${esc(reading.predicted_timing || '氣場轉換前後')}</div>
         </div>
-        <button id="btn-popup-ics" type="button" class="btn-gold px-4 py-2 rounded-xl text-xs shrink-0">📅 加入行事曆 (.ics)</button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-verdict-ics" type="button" class="btn-gold px-3 py-1.5 rounded-lg text-[11px]">📅 加入行事曆 (.ics)</button>
+          ${tips.length ? `<button id="btn-toggle-tips" type="button" class="px-3 py-1.5 rounded-lg bg-[#223640] text-amber-100 text-[11px] font-medium">${showTipsOpen ? '收起錦囊' : '查看三張錦囊'}</button>` : ''}
+        </div>
       </div>
-    `;
-    $('#btn-popup-ics').onclick = () => {
-      downloadRecordIcs({
-        record: {
-          record_id: state.savedRecordId || 'DEMO',
-          question_title: state.currentDraftMeta?.title || '奇門星語問事',
-          category: state.currentDraftMeta?.category || '',
-          ganzhi_info: state.currentChart?.ganzhi_info || '',
-          zhifu_zhishi: state.currentChart?.zhifu_zhishi || '',
-          key_symbols: state.currentReading?.key_symbols || '',
-          predicted_timing: scene.popupData.timingText,
-          ai_summary: state.currentReading?.summary || ''
-        },
-        dateStr: scene.popupData.timingDate,
-        label: '應期檢核'
-      });
-      toast('已下載行事曆提醒檔 (.ics)');
-    };
-    return;
-  }
 
-  if (scene.popupType === 'tips') {
-    slot.innerHTML = `
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 fade-in-up">
-        ${scene.popupData.tips.map((t, i) => `
+      <div id="stage-tips-slot" class="${showTipsOpen && tips.length ? '' : 'hidden'} grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+        ${tips.map((t, i) => `
           <div class="tip-card space-y-1">
             <div class="flex items-center justify-between">
               <span class="cinnabar-seal text-[9px] px-1.5 py-0.5 rounded">錦囊 ${i + 1}</span>
@@ -549,8 +549,31 @@ function renderPopupCard(scene) {
           </div>
         `).join('')}
       </div>
-    `;
-  }
+    </div>
+  `;
+
+  $('#btn-verdict-ics')?.addEventListener('click', () => {
+    downloadRecordIcs({
+      record: {
+        record_id: state.savedRecordId || 'DEMO',
+        question_title: state.currentDraftMeta?.title || '奇門星語問事',
+        category: state.currentDraftMeta?.category || '',
+        ganzhi_info: state.currentChart?.ganzhi_info || '',
+        zhifu_zhishi: state.currentChart?.zhifu_zhishi || '',
+        key_symbols: reading.key_symbols || '',
+        predicted_timing: reading.predicted_timing || '',
+        ai_summary: reading.summary || ''
+      },
+      dateStr: reading.predicted_timing_date,
+      label: '應期檢核'
+    });
+    toast('已下載行事曆提醒檔 (.ics)');
+  });
+
+  $('#btn-toggle-tips')?.addEventListener('click', () => {
+    state.tipsExpanded = !state.tipsExpanded;
+    renderVerdictCard(reading, scene);
+  });
 }
 
 function renderStageScene(idx) {
@@ -564,18 +587,18 @@ function renderStageScene(idx) {
   $('#avg-sub-hint').textContent = scene.subHint || '';
 
   applyMoodTheme(scene.mood, clamped === 0 ? reading.verdict_level : '');
-  renderPopupCard(scene);
+  renderVerdictCard(reading, scene);
 
   renderPalaceGrid3D('#stage-palace-grid', state.currentChart?.palaces || {}, {
     flipped: true,
-    compact: true,
+    compact: false,
     highlightList: scene.highlightPalaces || [],
     onClickPalace: (palace) => {
       stopAutoPlay();
       const whisper = buildPalaceWhisper(palace);
       renderPalaceGrid3D('#stage-palace-grid', state.currentChart?.palaces || {}, {
         flipped: true,
-        compact: true,
+        compact: false,
         highlightList: [palace.palace],
         onClickPalace: (p2) => {
           typeDialogueText($('#avg-speaker-text'), buildPalaceWhisper(p2));
@@ -787,7 +810,7 @@ function openReviewJourney(recordId) {
   $('#rev-step-badge').textContent = '覆盤陪伴中';
 
   renderMentorInto('#review-mentor-slot', 'review', theme.mood);
-  renderPalaceGrid3D('#rev-palace-grid', rec.palaces || {}, { flipped: true, compact: true });
+  renderPalaceGrid3D('#rev-palace-grid', rec.palaces || {}, { flipped: true, compact: false });
   renderReviewTimeline(recordId);
 
   const introText = rec.ai_reverse_review
@@ -808,7 +831,7 @@ function playRevScene(idx) {
   if (rec) {
     renderPalaceGrid3D('#rev-palace-grid', rec.palaces || {}, {
       flipped: true,
-      compact: true,
+      compact: false,
       highlightList: sc.highlightPalaces || []
     });
   }
