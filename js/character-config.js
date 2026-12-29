@@ -16,9 +16,9 @@ export const DEFAULT_CHARACTER = {
   // 'image' | 'video' — 使用 Google Flow 匯出的 mp4/webm 循環動畫時可設為 'video'
   mediaType: 'image',
   assets: {
-    calm: './assets/characters/mentor_calm.jpg',
-    joy: './assets/characters/mentor_joy.jpg',
-    thoughtful: './assets/characters/mentor_thoughtful.jpg'
+    calm: './assets/characters/mentor_calm_cutout.png',
+    joy: './assets/characters/mentor_joy_cutout.png',
+    thoughtful: './assets/characters/mentor_thoughtful_cutout.png'
   },
   // 每個情緒對應的卡片氛圍色系（控制外框光暈、粒子色彩與印章色）
   moodLabels: {
